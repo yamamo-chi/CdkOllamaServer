@@ -14,8 +14,8 @@ export class CdkNetworkStack extends cdk.Stack {
     // VPC作成
     this.vpc = new ec2.Vpc(this, 'Vpc', {
       ipAddresses: ec2.IpAddresses.cidr('192.168.0.0/24'),
-      // maxAzs: 1,
-      availabilityZones: ['ap-northeast-1c'],
+      maxAzs: 1,
+      // availabilityZones: ['ap-northeast-1c'],
       subnetConfiguration: [
         {
           name: 'OpenwebuiPublic',
@@ -25,21 +25,19 @@ export class CdkNetworkStack extends cdk.Stack {
       ],
     });
 
-    // セキュリティグループ作成
+    // EC2用セキュリティグループ作成
     this.ec2Sg = new ec2.SecurityGroup(this, "Ec2Sg", {
       vpc: this.vpc,
     });
     this.ec2Sg.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.HTTP);
 
-    // ↓↓↓ 初期設定後に公開する場合は一度コメントアウト ↓↓↓
     // マイIPのHTTPS許可追加
     const myIp = execSync('curl -s https://checkip.amazonaws.com').toString().trim();
     const myIpCidr = `${myIp}/32`;
     this.ec2Sg.addIngressRule(
       ec2.Peer.ipv4(myIpCidr),
-      ec2.Port.HTTPS,
+      ec2.Port.tcp(11434),
     );
-    // ↑↑↑ 初期設定後に公開する場合はコメントアウト ↑↑↑
 
     // パブリックIPアドレス作成
     this.eip = new ec2.CfnEIP(this, 'Ec2EIP', {

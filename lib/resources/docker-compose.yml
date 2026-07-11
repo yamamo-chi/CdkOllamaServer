@@ -4,8 +4,7 @@ services:
     image: ollama/ollama:latest
     container_name: ollama
     restart: always
-    ports:
-      - "11434:11434"
+    runtime: nvidia # 何故かこれもつけないと初回起動時のみGPUを認識しない
     deploy:
       resources:
         reservations:
@@ -18,6 +17,18 @@ services:
       - OLLAMA_ORIGINS=*
     volumes:
       - ollama_data:/root/.ollama
+  
+  proxy:
+    image: nginx:alpine
+    container_name: ollama-proxy
+    restart: always
+    ports:
+      - "11434:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - ollama
       
 volumes:
   ollama_data:

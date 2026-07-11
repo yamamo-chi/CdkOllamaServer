@@ -22,11 +22,11 @@ export class CdkOllamaStack extends cdk.Stack {
 
     // EC2の性能
     const INSTANCE_TYPE = ec2.InstanceType.of(
-      ec2.InstanceClass.G5G, 
+      ec2.InstanceClass.G6, 
       ec2.InstanceSize.XLARGE
     );
     const MACHINE_IMAGE = ec2.MachineImage.latestAmazonLinux2023({
-      cpuType: ec2.AmazonLinuxCpuType.ARM_64
+      // cpuType: ec2.AmazonLinuxCpuType.ARM_64
     });
 
 
@@ -67,11 +67,18 @@ export class CdkOllamaStack extends cdk.Stack {
     userData.addExecuteFileCommand({
       filePath: '/home/ec2-user/ollama/setup.sh',
     });
-    // サーバー起動
+
+    // サーバー起動 & モデルダウンロード
     userData.addCommands(
       'cd /home/ec2-user/ollama',
       'docker compose up -d',
+      `docker compose exec -it ollama ollama pull ${this.node.tryGetContext('llmModel')}`,
     );
+
+    // IPアドレス証明書発行
+    userData.addExecuteFileCommand({
+      filePath: '/home/ec2-user/ollama/issue-cert.sh',
+    });
 
     // EC2インスタンス作成
     const instance = new ec2.Instance(this, `OllamaInstance`, {
@@ -98,6 +105,12 @@ export class CdkOllamaStack extends cdk.Stack {
     new ec2.CfnEIPAssociation(this, 'EIPAssociation', {
       instanceId: instance.instanceId,
       allocationId: props.eip.attrAllocationId,
+    });
+
+    // --- コンソール表示 ---
+
+    new cdk.CfnOutput(this, 'UrlOutput', {
+      value: `ServerURL: https://${instance.instancePublicIp}:11434`,
     });
   }
 }

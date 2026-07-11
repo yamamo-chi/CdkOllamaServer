@@ -1,2 +1,2 @@
 ## クォータ引き上げ
-クォータ名: `All G and VT Spot Instance Requests`
+クォータ名: `Running On-Demand G and VT instances`

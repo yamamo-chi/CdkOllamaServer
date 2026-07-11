@@ -15,10 +15,6 @@ dnf install -y docker
 # docker実行権限付与
 usermod -aG docker ec2-user
 
-# docker起動
-systemctl start docker
-systemctl enable docker
-
 # Docker Composeインストール
 mkdir -p /usr/libexec/docker/cli-plugins
 curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m) -o /usr/libexec/docker/cli-plugins/docker-compose
@@ -36,9 +32,17 @@ dnf install nvidia-release -y
 dnf install kernel-devel-$(uname -r) kernel-headers-$(uname -r) -y
 dnf install nvidia-driver-cuda -y
 
+# OSを再起動しない代わりに、NVIDIAカーネルモジュールを強制的にロードする
+modprobe nvidia || true
+modprobe nvidia-uvm || true
+
 # NVIDIA Container Toolkitのインストール
 dnf install nvidia-container-toolkit -y
 
 # DockerにNVIDIAランタイムを認識させる
 nvidia-ctk runtime configure --runtime=docker
-systemctl restart docker
+
+# docker起動
+systemctl daemon-reload
+systemctl enable docker
+systemctl start docker
